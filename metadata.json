@@ -1,0 +1,35 @@
+{
+  "name": "feedback_ui",
+  "display_name": "Feedback",
+  "version": "0.2.7",
+  "type": "ui_qml",
+  "pluginType": "qml",
+  "author": "xAlisher",
+  "description": "Send feedback on Basecamp (quick form + questionnaire), sealed to the Feedback Desk over the Logos Messaging testnet.",
+  "category": "messaging",
+  "dependencies": [
+    "feedback_core",
+    "delivery_module"
+  ],
+  "capabilities": [],
+  "provides": [
+    {
+      "intent": "feedback.open",
+      "params": [
+        {
+          "name": "topic",
+          "type": "string",
+          "required": false,
+          "description": "Preselect the Quick-report topic (e.g. home)"
+        }
+      ]
+    }
+  ],
+  "uses": [
+    {
+      "intent": "basecamp.apps.launch"
+    }
+  ],
+  "icon": "feedback.png",
+  "view": "Main.qml"
+}
