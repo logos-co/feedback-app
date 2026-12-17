@@ -50,7 +50,8 @@ Rectangle {
     readonly property bool rlnMissing: root.coreReachable && root.status.rln === "notActive"
     readonly property int queuedCount: root.status.queued || 0
     readonly property int unconfirmedCount: root.status.unconfirmed || 0
-    readonly property string banner: root.coreReachable ? (Copy.bannerText(root.status.network, root.status.after_restart === true) || "") : ""
+    readonly property string banner: root.coreReachable ? (Copy.bannerText(root.status.network, root.status.after_restart === true, root.status.node) || "") : ""
+    readonly property string nodeNote: root.coreReachable ? (Copy.nodeNote(root.status.node) || "") : ""
 
     // ---- config + copy ----
     readonly property var topics: ["home","app","package-manager","node","wallet","delivery","messaging","onboarding","other"]
@@ -166,10 +167,13 @@ Rectangle {
                     ToolTip.delay: 400
                     ToolTip.text: qsTr("This Basecamp has no messaging membership, so feedback can't be sent yet. Click for help.")
                 }
+                // The connection matters for Send, so it shows on the form. On the confirmation the
+                // response's own state says what happened instead.
                 LogosBadge {
                     objectName: "deliveryPill"
                     Layout.alignment: Qt.AlignVCenter
-                    readonly property var p: Copy.pill(root.status.network, root.status.connection, root.coreReachable)
+                    visible: !root.sent
+                    readonly property var p: Copy.pill(root.status.network, root.status.connection, root.coreReachable, root.status.node)
                     text: p.text
                     color: p.tone === "success" ? Theme.palette.success
                          : p.tone === "warning" ? Theme.palette.warning
@@ -191,6 +195,15 @@ Rectangle {
                     wrapMode: Text.WordWrap; color: Theme.palette.error; font.pixelSize: 12
                     text: root.banner
                 }
+            }
+
+            // feedback_core is trying again to start the delivery node
+            LogosText {
+                objectName: "nodeNote"
+                Layout.fillWidth: true
+                visible: !root.sent && root.nodeNote.length > 0
+                text: root.nodeNote
+                color: Theme.palette.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap
             }
 
             // degraded banner
@@ -276,6 +289,11 @@ Rectangle {
                     font.pixelSize: 18; wrapMode: Text.WordWrap; Layout.fillWidth: true
                     // "sent" only once delivery confirmed it (feedback_core's sent event / outbox)
                     text: Copy.sendStateText(root.sendState)
+                }
+                LogosText {
+                    objectName: "deliveredLine"
+                    readonly property string line: Copy.deliveredText(root.sendState) || ""
+                    text: line; color: Theme.palette.success; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true; visible: line.length > 0
                 }
                 LogosText {
                     objectName: "sendNote"

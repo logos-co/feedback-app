@@ -8,7 +8,7 @@ import vm from 'node:vm';
 
 const src = readFileSync(new URL('../src/qml/copy.js', import.meta.url), 'utf8').replace(/^\.pragma library\s*$/m, '');
 const box = {};
-vm.runInNewContext(src + '\nthis.C = { pill, bannerText, refusalText, waitNote, savedNote, refusedText, sendStateText };', box);
+vm.runInNewContext(src + '\nthis.C = { pill, bannerText, refusalText, waitNote, savedNote, refusedText, sendStateText, nodeNote, deliveredText };', box);
 const C = box.C;
 const j = (o) => JSON.parse(JSON.stringify(o)); // objects from the vm sandbox have another prototype
 
@@ -68,6 +68,29 @@ test('the confirmation line: "sent" only for a confirmed send', () => {
 		assert.doesNotMatch(C.sendStateText(s), /was sent/, s);
 	assert.equal(C.sendStateText('unconfirmed'), 'Sent, but not confirmed yet.');
 	assert.equal(C.sendStateText('saved'), 'Saved. Not sent yet.');
+});
+
+test('bringing the node up: each retry is shown, then a clear failure', () => {
+	const retrying = { state: 'retrying', try: 2, tries: 5, error: 'token not recognized' };
+	assert.deepEqual(j(C.pill('checking', 'unknown', true, retrying)), { text: 'Connecting (try 2 of 5)', tone: 'neutral' });
+	assert.deepEqual(j(C.pill('checking', 'unknown', true, { state: 'starting', try: 3, tries: 5 })), { text: 'Connecting (try 3 of 5)', tone: 'neutral' });
+	// the first try is the normal start: no count yet
+	assert.deepEqual(j(C.pill('checking', 'unknown', true, { state: 'starting', try: 1, tries: 5 })), { text: 'Checking delivery…', tone: 'neutral' });
+	assert.equal(C.nodeNote(retrying), 'Connecting to the delivery network (try 2 of 5).');
+	assert.equal(C.nodeNote({ state: 'starting', try: 1, tries: 5 }), null);
+	for (const s of ['up', 'adopted', 'failed', undefined]) assert.equal(C.nodeNote({ state: s, try: 5, tries: 5 }), null, String(s));
+	const failed = { state: 'failed', try: 5, tries: 5, error: "call to 'delivery_module' rejected: token not recognized" };
+	assert.deepEqual(j(C.pill('checking', 'unknown', true, failed)), { text: "Can't send", tone: 'error' });
+	assert.match(C.bannerText('checking', false, failed), /didn't start after 5 tries.*Quit Basecamp, start it again and open Feedback.*Your feedback is saved/);
+	assert.match(C.savedNote({ network: 'checking', node: failed }), /didn't start after 5 tries/);
+	// an older feedback_core without `node`: unchanged
+	assert.deepEqual(j(C.pill('ok', 'connected', true, undefined)), { text: 'Delivery connected', tone: 'success' });
+	assert.equal(C.bannerText('ok', false, undefined), null);
+});
+
+test('the sent screen says what happened to this response', () => {
+	assert.equal(C.deliveredText('sent'), 'Delivered. The messaging network confirmed it.');
+	for (const s of ['', 'submitting', 'sending', 'unconfirmed', 'saved', 'refused']) assert.equal(C.deliveredText(s), null, s);
 });
 
 test('no em dashes in anything shown', () => {

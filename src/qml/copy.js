@@ -4,18 +4,36 @@
 // tests/copy.test.mjs. Moved from net.js / rln.js (feedback_ui <= 0.2.7), wording unchanged.
 
 // The header pill. network: feedback_core's status().network; connection: status().connection;
-// reachable: feedback_core answered. -> {text, tone} with tone neutral | success | warning | error
-function pill(network, connection, reachable) {
+// reachable: feedback_core answered; node: status().node (may be missing).
+// -> {text, tone} with tone neutral | success | warning | error
+function pill(network, connection, reachable, node) {
     if (!reachable) return { text: "Checking delivery…", tone: "neutral" }
+    if (node && node.state === "failed") return { text: "Can't send", tone: "error" }
+    if (nodeTrying(node)) return { text: "Connecting (try " + node.try + " of " + node.tries + ")", tone: "neutral" }
     if (network === "wrongNetwork" || network === "unreachable") return { text: "Can't send", tone: "error" }
     if (network !== "ok") return { text: "Checking delivery…", tone: "neutral" }
     if (connection === "connected") return { text: "Delivery connected", tone: "success" }
     return { text: "Delivery reconnecting…", tone: "warning" }
 }
 
+// feedback_core is trying again to bring the delivery node up (the first try is the normal start).
+function nodeTrying(node) {
+    return !!node && (node.state === "starting" || node.state === "retrying") && node.try > 1
+}
+
+// The line under the header while it tries again (null = nothing to say).
+function nodeNote(node) {
+    return nodeTrying(node) ? "Connecting to the delivery network (try " + node.try + " of " + node.tries + ")." : null
+}
+
 // The banner when the node can't carry feedback (null = nothing to say). afterRestart: restarting
-// already didn't help (#6).
-function bannerText(network, afterRestart) {
+// already didn't help (#6). node: status().node; failed = out of tries, nothing is sent.
+function bannerText(network, afterRestart, node) {
+    if (node && node.state === "failed") {
+        var d = String(node.error || "")
+        return "Messaging didn't start after " + node.tries + " tries" + (d ? " (" + d.slice(0, 120) + ")" : "")
+            + ". Quit Basecamp, start it again and open Feedback. Your feedback is saved."
+    }
     if (network === "wrongNetwork")
         return afterRestart
             ? "Messaging is on a different network again after a restart: another app starts it before Feedback can. Feedback can't send from this Basecamp for now. Your feedback is saved."
@@ -47,7 +65,7 @@ function waitNote(rln) {
 function savedNote(status) {
     var s = status || {}
     var r = s.refusal || null
-    return bannerText(s.network, !!s.after_restart)
+    return bannerText(s.network, !!s.after_restart, s.node)
         || waitNote(s.rln)
         || (r ? refusalText(r.kind, r.detail) : "Saved. It will send when messaging is ready (" + (s.queued || 0) + " queued).")
 }
@@ -73,4 +91,10 @@ function sendStateText(state) {
     if (state === "unconfirmed") return "Sent, but not confirmed yet."
     if (state === "refused") return "Not sent."
     return "Saved. Not sent yet."
+}
+
+// What happened to the response on the sent screen, where the connection badge is gone (null =
+// the lines above say it).
+function deliveredText(state) {
+    return state === "sent" ? "Delivered. The messaging network confirmed it." : null
 }
