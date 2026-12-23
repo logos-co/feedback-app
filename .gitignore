@@ -1,4 +1,7 @@
 build/
 result
+result-*
 *.lgx
 *-lgx-*/
+# generated at packaging from metadata.json; never committed
+manifest.json

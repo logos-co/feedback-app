@@ -1,0 +1,24 @@
+// The view's interface to its backend (run as the core module feedback_ui_backend). Data in,
+// actions out: the backend mirrors feedback_core's state and the response on screen; the view
+// renders them and sends what the user did. Neither calls delivery_module or rln_module.
+class FeedbackUiBackend
+{
+    // feedback_core.status(), as feedback_core reports it (its contract documents the keys);
+    // {} until the first read.
+    PROP(QVariantMap status READONLY)
+    // feedback_core answered the last read. false: its state is unknown, so the view says
+    // "Checking" and keeps Send closed.
+    PROP(bool coreReachable=false READONLY)
+    // The response on screen: "" none | submitting (asked feedback_core) | sending | sent (delivery
+    // confirmed) | unconfirmed | saved (queued, not sent yet) | refused (feedback_core didn't take it)
+    PROP(QString sendState READONLY)
+    // Its reference code (FB-XXXX), "" until feedback_core took it.
+    PROP(QString sentRef READONLY)
+    // Why it was refused: feedback_core's error code (unreachable when it didn't answer).
+    PROP(QString refusedCode READONLY)
+
+    // form: the form as JSON (feedback_core.submit's form_json).
+    SLOT(void submit(QString form))
+    // Back to an empty form ("Send another").
+    SLOT(void clearResponse())
+}
