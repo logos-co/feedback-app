@@ -68,6 +68,17 @@ Item {
             compare(item("deliveredLine").text, "Delivered. The messaging network confirmed it.")
         }
 
+        // While feedback_core has not answered the submit yet, the screen offers no way back: a
+        // "Send another" then would clear the response and let the late answer fill it again.
+        function test_no_way_back_until_feedback_core_answers() {
+            view.submit({ kind: "quick", title: "[test] submitting", topic: "home", message: "m" })
+            backend.sendState = "submitting"
+            verify(!item("sendAnother").visible, "Send another while the submit is unanswered")
+            verify(!item("backToForm").visible)
+            backend.sendState = "sending"
+            verify(item("sendAnother").visible)
+        }
+
         function test_no_delivered_line_before_delivery_confirms() {
             view.submit({ kind: "quick", title: "[test] sending", topic: "home", message: "m" })
             verify(!item("deliveredLine").visible)

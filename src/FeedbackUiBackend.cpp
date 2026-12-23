@@ -8,7 +8,7 @@
 
 namespace {
 
-// feedback_core answers status/submit/ask from its own state; it never waits on the network.
+// feedback_core answers status and submit from its own state; it never waits on the network.
 const Timeout kCoreTimeout{15 * 1000};
 // Events carry every change; the poll backs them up (an event can be missed while feedback_core
 // starts over) and tells whether feedback_core answers at all.

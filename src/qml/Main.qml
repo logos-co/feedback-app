@@ -321,8 +321,9 @@ Rectangle {
                     text: root.antiScamLine + " We'll never ask you for your reference code."
                     color: Theme.palette.warning; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true
                 }
+                // Not before feedback_core answered the submit: its late answer would fill the new form's state.
                 LogosButton { objectName: "sendAnother"; text: "Send another"; variant: LogosButton.Variant.Secondary
-                    visible: root.sendState !== "refused"
+                    visible: root.sendState !== "refused" && root.sendState !== "submitting"
                     onClicked: root.sendAnother() }
                 // Refused: nothing left this Basecamp; back to the form with what was written.
                 LogosButton { objectName: "backToForm"; text: "Back to the form"; variant: LogosButton.Variant.Secondary
