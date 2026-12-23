@@ -1,0 +1,13 @@
+module feedback_core {
+  version "0.3.0"
+  description "feedback_core as feedback_ui's backend calls it: the state, a submit, and the three events. From logos-co/feedback-module src/feedback_core_impl.h (feedback_core 0.3.0). Keep in step with it."
+  category "messaging"
+  depends []
+
+  method status() -> tstr description "The app's state as JSON: {connection: connected|disconnected|unknown, node_ready: bool\n(connected at least once), network: ok|checking|wrongNetwork|unreachable, after_restart:\nbool (blocked again after the advised restart), can_send: bool (network is ok),\nrln: active|notActive|unknown|off, queued, sending, unconfirmed: counts, refusal?: {kind:\nrln|rate|notConnected|other, detail}, outbox: {<id>: queued|sending|sent|unconfirmed} for this session's responses}.\nOnly \"sent\" means delivery confirmed it."
+  method submit(form_json: tstr) -> tstr description "Check, seal and send one response. form_json: {kind: \"quick\", title?, topic?, message?,\npublic_share?, build?} or {kind: \"questionnaire\", answers: {q1: 1-5, q2?..}, public_share?,\nbuild?}; any other field is refused. Answers {ok: true, id, ref (the FB-XXXX reference code),\nstate: sending|queued} or {ok: false, error: not_json|not_object|unknown_field:<k>|bad_kind|\nbad_type:<k>|too_long:<k>|unknown_topic|empty|bad_rating|too_many_answers|too_large|seal_failed}."
+
+  event status_changed(status_json: tstr) description "The status() snapshot changed."
+  event sent(id: tstr) description "Delivery confirmed response <id>: it reached the network."
+  event failed(id: tstr, reason: tstr) description "An attempt to send response <id> was refused or failed; it is queued again and retried."
+}

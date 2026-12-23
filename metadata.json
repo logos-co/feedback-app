@@ -1,17 +1,22 @@
 {
   "name": "feedback_ui",
   "display_name": "Feedback",
-  "version": "0.2.7",
+  "version": "0.3.0",
   "type": "ui_qml",
-  "pluginType": "qml",
   "author": "xAlisher",
-  "description": "Send feedback on Basecamp (quick form + questionnaire), sealed to the Feedback Desk over the Logos Messaging testnet.",
   "category": "messaging",
+  "description": "Send feedback on Basecamp (quick form + questionnaire), sealed to the Feedback Desk over the Logos Messaging testnet.",
+  "main": "feedback_ui_plugin",
+  "backend": "module",
+  "icon": "src/icons/feedback.png",
+  "view": "qml/Main.qml",
+  "codegen": { "rep": "src/feedback_ui.rep", "backend_class": "FeedbackUiBackend", "backend_header": "FeedbackUiBackend.h" },
   "dependencies": [
-    "feedback_core",
-    "delivery_module"
+    { "name": "feedback_core", "version": ">=0.3.0" }
   ],
-  "capabilities": [],
+  "dependency_overrides": {
+    "feedback_core": { "file": "contracts/feedback_core.lidl" }
+  },
   "provides": [
     {
       "intent": "feedback.open",
@@ -30,6 +35,9 @@
       "intent": "basecamp.apps.launch"
     }
   ],
-  "icon": "feedback.png",
-  "view": "Main.qml"
+  "nix": {
+    "packages": { "build": [], "runtime": [] },
+    "external_libraries": [],
+    "cmake": { "find_packages": [], "extra_sources": [], "extra_include_dirs": [], "extra_link_libraries": [] }
+  }
 }
